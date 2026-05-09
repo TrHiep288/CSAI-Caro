@@ -25,8 +25,8 @@ class Board:
             for c in range(self.size):
                 if self.grid[r][c] != 0:
                     has_piece = True
-                    for dr in range(-2, 3):
-                        for dc in range(-2, 3):
+                    for dr in range(-1, 2):
+                        for dc in range(-1, 2):
                             if dr == 0 and dc == 0: continue
                             nr, nc = r + dr, c + dc
                             if 0 <= nr < self.size and 0 <= nc < self.size and self.grid[nr][nc] == 0:
