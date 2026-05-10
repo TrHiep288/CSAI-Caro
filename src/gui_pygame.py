@@ -218,23 +218,28 @@ class MenuScreen(BaseScreen):
         self.selected_mode = "PVA"
         self.selected_diff = "MEDIUM"
         self.selected_algo = "alpha_beta"  # Mặc định Alpha-Beta
+        self.selected_first = "HUMAN"      # Mặc định Người đi trước
         
         center_x = WIDTH // 2
         card_w = 400
-        self.btn_start = Button(center_x - card_w//2, 640, card_w, 50, "BẮT ĐẦU", PRIMARY, BG_CARD, FONT_L, 14)
+        self.btn_start = Button(center_x - card_w//2, 650, card_w, 50, "BẮT ĐẦU", PRIMARY, BG_CARD, FONT_L, 14)
         
         # Define areas for clicks
         self.card_pvp = pygame.Rect(center_x - card_w//2, 300, card_w, 70)
-        self.card_pva = pygame.Rect(center_x - card_w//2, 390, card_w, 170)
+        self.card_pva = pygame.Rect(center_x - card_w//2, 390, card_w, 230)
         
         # Chip độ khó
-        self.chip_easy = pygame.Rect(center_x - card_w//2 + 80, 450, 60, 30)
-        self.chip_medium = pygame.Rect(center_x - card_w//2 + 150, 450, 60, 30)
-        self.chip_hard = pygame.Rect(center_x - card_w//2 + 220, 450, 60, 30)
+        self.chip_easy = pygame.Rect(center_x - card_w//2 + 90, 450, 60, 30)
+        self.chip_medium = pygame.Rect(center_x - card_w//2 + 160, 450, 60, 30)
+        self.chip_hard = pygame.Rect(center_x - card_w//2 + 230, 450, 60, 30)
 
         # Chip thuật toán
-        self.chip_minimax = pygame.Rect(center_x - card_w//2 + 80, 510, 90, 30)
-        self.chip_alphabeta = pygame.Rect(center_x - card_w//2 + 180, 510, 110, 30)
+        self.chip_minimax = pygame.Rect(center_x - card_w//2 + 90, 510, 90, 30)
+        self.chip_alphabeta = pygame.Rect(center_x - card_w//2 + 190, 510, 110, 30)
+        
+        # Chip đi trước
+        self.chip_first_human = pygame.Rect(center_x - card_w//2 + 90, 570, 80, 30)
+        self.chip_first_ai = pygame.Rect(center_x - card_w//2 + 180, 570, 80, 30)
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -255,12 +260,17 @@ class MenuScreen(BaseScreen):
                 if self.chip_minimax.collidepoint(pos): self.selected_algo = "minimax"
                 if self.chip_alphabeta.collidepoint(pos): self.selected_algo = "alpha_beta"
                 
+                # Chọn đi trước
+                if self.chip_first_human.collidepoint(pos): self.selected_first = "HUMAN"
+                if self.chip_first_ai.collidepoint(pos): self.selected_first = "AI"
+                
         if self.btn_start.is_clicked(event):
             self.manager.change_screen(
                 "Game",
                 mode=self.selected_mode,
                 diff=self.selected_diff,
                 algo=self.selected_algo,
+                first=self.selected_first
             )
 
     def draw(self, surface):
@@ -294,7 +304,7 @@ class MenuScreen(BaseScreen):
         pygame.draw.rect(surface, bg_pva, self.card_pva, border_radius=16)
         pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVA" else BG_CARD, (self.card_pva.x + 30, 425), 18)
         Icons.robot(surface, TEXT_MAIN, (self.card_pva.x + 30, 425), 20)
-        draw_text(surface, "Người vs Máy", FONT_L, TEXT_MAIN, self.card_pva.x + 60, 410)
+        draw_text(surface, "Người vs AI", FONT_L, TEXT_MAIN, self.card_pva.x + 60, 410)
         
         if self.selected_mode == "PVA":
             # Chips độ khó
@@ -315,6 +325,16 @@ class MenuScreen(BaseScreen):
                     draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
                 else:
                     pygame.draw.rect(surface, O_COLOR, chip, width=1, border_radius=10)
+                    draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
+
+            # Chips đi trước
+            draw_text(surface, "ĐI TRƯỚC:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 585)
+            for chip, name, code in [(self.chip_first_human, "Người", "HUMAN"), (self.chip_first_ai, "AI", "AI")]:
+                if self.selected_first == code:
+                    pygame.draw.rect(surface, X_COLOR if code == "HUMAN" else O_COLOR, chip, border_radius=10)
+                    draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
+                else:
+                    pygame.draw.rect(surface, X_COLOR if code == "HUMAN" else O_COLOR, chip, width=1, border_radius=10)
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
         # 4. Nút Bắt đầu
@@ -356,6 +376,10 @@ class GameScreen(BaseScreen):
         self.mode = kwargs.get("mode", "PVA")
         self.diff = kwargs.get("diff", "MEDIUM")
         self.algo = kwargs.get("algo", "alpha_beta")
+        self.first_player = kwargs.get("first", "HUMAN")
+        
+        self.human_player = 1 if self.first_player == "HUMAN" else 2
+        self.ai_player = 2 if self.first_player == "HUMAN" else 1
         
         # Tạo AIPlayer với algorithm và depth được chọn từ menu
         depth_map = {"EASY": 2, "MEDIUM": 3, "HARD": 4}
@@ -375,10 +399,16 @@ class GameScreen(BaseScreen):
             if state == 'draw':
                 winner_name = "Hòa"
             elif win == 1:
-                winner_name = "Bạn" if self.mode == "PVA" else "Người 1"
+                if self.mode == "PVA":
+                    winner_name = "Bạn" if self.first_player == "HUMAN" else "AI"
+                else:
+                    winner_name = "Người 1"
             else:
-                winner_name = "Máy" if self.mode == "PVA" else "Người 2"
-                
+                if self.mode == "PVA":
+                    winner_name = "AI" if self.first_player == "HUMAN" else "Bạn"
+                else:
+                    winner_name = "Người 2"
+            
             elapsed = int(time.time() - self.start_time)
             mm, ss = elapsed // 60, elapsed % 60
             self.manager.change_screen("Result", winner=winner_name, moves=self.moves_count, time=f"{mm:02d}:{ss:02d}")
@@ -416,7 +446,7 @@ class GameScreen(BaseScreen):
                 self.reset_game()
 
             if self.hovered_cell and not self.is_game_over and not self.thinking:
-                if self.mode == "PVP" or (self.mode == "PVA" and self.turn == 1):
+                if self.mode == "PVP" or (self.mode == "PVA" and self.turn == self.human_player):
                     r, c = self.hovered_cell
                     if self.logic_board.make_move(r, c, self.turn):
                         self.last_move = (r, c)
@@ -428,23 +458,23 @@ class GameScreen(BaseScreen):
                             self.hovered_cell = None
 
     def update(self):
-        if not self.is_game_over and self.mode == "PVA" and self.turn == 2 and not self.thinking:
+        if not self.is_game_over and self.mode == "PVA" and self.turn == self.ai_player and not self.thinking:
             self.thinking = True
             
             # Draw once to show "Đang suy nghĩ"
             self.draw(SCREEN)
             pygame.display.flip()
             
-            ai_move = self.ai.get_best_move(self.logic_board, 2)
+            ai_move = self.ai.get_best_move(self.logic_board, self.ai_player)
             if ai_move:
                 r, c = ai_move
-                self.logic_board.make_move(r, c, 2)
+                self.logic_board.make_move(r, c, self.ai_player)
                 self.last_move = (r, c)
                 self.moves_history.append((r, c))
                 self.moves_count += 1
                 self.check_win()
                 if not self.is_game_over:
-                    self.turn = 1
+                    self.turn = 3 - self.turn
             self.thinking = False
 
     def draw(self, surface):
@@ -460,17 +490,33 @@ class GameScreen(BaseScreen):
         p1_rect = pygame.Rect(sidebar_x, 80, 160, 50)
         pygame.draw.rect(surface, BG_CARD if self.turn == 1 else BG_MAIN, p1_rect, border_radius=12)
         if self.turn == 1: pygame.draw.rect(surface, ACCENT, p1_rect, width=2, border_radius=12)
-        draw_text(surface, "BẠN" if self.mode == "PVA" else "NGƯỜI 1", FONT_S, TEXT_MUTED, p1_rect.x + 20, 90)
+        
+        name_1 = "BẠN"
+        if self.mode == "PVA":
+            name_1 = "AI" if self.first_player == "AI" else "BẠN"
+        else:
+            name_1 = "NGƯỜI 1"
+        draw_text(surface, name_1, FONT_S, TEXT_MUTED, p1_rect.x + 20, 90)
         draw_text(surface, "X", FONT_L, X_COLOR, p1_rect.x + 130, 105, "center")
-        if self.turn == 1: draw_text(surface, "Lượt của X", FONT_M, TEXT_MAIN, p1_rect.x + 20, 105)
+        
+        text_1 = "Lượt của X" if not (self.mode == "PVA" and self.turn == 1 and self.thinking) else "Đang suy nghĩ..."
+        if self.turn == 1: draw_text(surface, text_1, FONT_M, TEXT_MAIN, p1_rect.x + 20, 105)
         
         # Panel O
         p2_rect = pygame.Rect(sidebar_x + 180, 80, 160, 50)
         pygame.draw.rect(surface, BG_CARD if self.turn == 2 else BG_MAIN, p2_rect, border_radius=12)
         if self.turn == 2: pygame.draw.rect(surface, ACCENT, p2_rect, width=2, border_radius=12)
-        draw_text(surface, "MÁY AI" if self.mode == "PVA" else "NGƯỜI 2", FONT_S, TEXT_MUTED, p2_rect.x + 20, 90)
+        
+        name_2 = "AI"
+        if self.mode == "PVA":
+            name_2 = "BẠN" if self.first_player == "AI" else "AI"
+        else:
+            name_2 = "NGƯỜI 2"
+        draw_text(surface, name_2, FONT_S, TEXT_MUTED, p2_rect.x + 20, 90)
         draw_text(surface, "O", FONT_L, O_COLOR, p2_rect.x + 130, 105, "center")
-        if self.turn == 2: draw_text(surface, "Đang suy nghĩ..." if self.thinking else "Lượt của O", FONT_M, TEXT_MAIN, p2_rect.x + 20, 105)
+        
+        text_2 = "Lượt của O" if not (self.mode == "PVA" and self.turn == 2 and self.thinking) else "Đang suy nghĩ..."
+        if self.turn == 2: draw_text(surface, text_2, FONT_M, TEXT_MAIN, p2_rect.x + 20, 105)
 
         # 2. Board
         pygame.draw.rect(surface, BG_CARD, self.board_rect, border_radius=16)
@@ -582,7 +628,7 @@ class ResultScreen(BaseScreen):
         if self.winner == "Bạn" or self.winner == "Người 1":
             title = f"{self.winner} thắng! 🎉"
             sub = "Chiến thuật tuyệt vời!"
-        elif self.winner == "Máy" or self.winner == "Người 2":
+        elif self.winner == "AI" or self.winner == "Người 2":
             title = f"{self.winner} thắng!"
             sub = "Chúc bạn may mắn lần sau."
         else:
