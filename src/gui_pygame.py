@@ -215,20 +215,26 @@ class BaseScreen:
 class MenuScreen(BaseScreen):
     def __init__(self, manager):
         super().__init__(manager)
-        self.selected_mode = "PVA" # PVE (Máy) or PVP (Người)
+        self.selected_mode = "PVA"
         self.selected_diff = "MEDIUM"
+        self.selected_algo = "alpha_beta"  # Mặc định Alpha-Beta
         
         center_x = WIDTH // 2
         card_w = 400
-        self.btn_start = Button(center_x - card_w//2, 580, card_w, 50, "BẮT ĐẦU", PRIMARY, BG_CARD, FONT_L, 14)
+        self.btn_start = Button(center_x - card_w//2, 640, card_w, 50, "BẮT ĐẦU", PRIMARY, BG_CARD, FONT_L, 14)
         
         # Define areas for clicks
         self.card_pvp = pygame.Rect(center_x - card_w//2, 300, card_w, 70)
-        self.card_pva = pygame.Rect(center_x - card_w//2, 390, card_w, 110)
+        self.card_pva = pygame.Rect(center_x - card_w//2, 390, card_w, 170)
         
+        # Chip độ khó
         self.chip_easy = pygame.Rect(center_x - card_w//2 + 80, 450, 60, 30)
         self.chip_medium = pygame.Rect(center_x - card_w//2 + 150, 450, 60, 30)
         self.chip_hard = pygame.Rect(center_x - card_w//2 + 220, 450, 60, 30)
+
+        # Chip thuật toán
+        self.chip_minimax = pygame.Rect(center_x - card_w//2 + 80, 510, 90, 30)
+        self.chip_alphabeta = pygame.Rect(center_x - card_w//2 + 180, 510, 110, 30)
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -245,10 +251,17 @@ class MenuScreen(BaseScreen):
                 if self.chip_easy.collidepoint(pos): self.selected_diff = "EASY"
                 if self.chip_medium.collidepoint(pos): self.selected_diff = "MEDIUM"
                 if self.chip_hard.collidepoint(pos): self.selected_diff = "HARD"
+                # Chọn thuật toán
+                if self.chip_minimax.collidepoint(pos): self.selected_algo = "minimax"
+                if self.chip_alphabeta.collidepoint(pos): self.selected_algo = "alpha_beta"
                 
         if self.btn_start.is_clicked(event):
-            # Truyền mode và difficulty sang màn hình Game
-            self.manager.change_screen("Game", mode=self.selected_mode, diff=self.selected_diff)
+            self.manager.change_screen(
+                "Game",
+                mode=self.selected_mode,
+                diff=self.selected_diff,
+                algo=self.selected_algo,
+            )
 
     def draw(self, surface):
         surface.fill(BG_MAIN)
@@ -284,8 +297,8 @@ class MenuScreen(BaseScreen):
         draw_text(surface, "Người vs Máy", FONT_L, TEXT_MAIN, self.card_pva.x + 60, 410)
         
         if self.selected_mode == "PVA":
+            # Chips độ khó
             draw_text(surface, "ĐỘ KHÓ:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 465)
-            # Draw Chips
             for chip, name, code in [(self.chip_easy, "Dễ", "EASY"), (self.chip_medium, "Vừa", "MEDIUM"), (self.chip_hard, "Khó", "HARD")]:
                 if self.selected_diff == code:
                     pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
@@ -294,13 +307,22 @@ class MenuScreen(BaseScreen):
                     pygame.draw.rect(surface, PRIMARY, chip, width=1, border_radius=10)
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
+            # Chips thuật toán
+            draw_text(surface, "THUẬT TOÁN:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 525)
+            for chip, name, code in [(self.chip_minimax, "Minimax", "minimax"), (self.chip_alphabeta, "Alpha-Beta", "alpha_beta")]:
+                if self.selected_algo == code:
+                    pygame.draw.rect(surface, O_COLOR, chip, border_radius=10)
+                    draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
+                else:
+                    pygame.draw.rect(surface, O_COLOR, chip, width=1, border_radius=10)
+                    draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
+
         # 4. Nút Bắt đầu
         self.btn_start.draw(surface)
 
         # 5. Bottom Nav
         pygame.draw.rect(surface, BG_CARD, (0, HEIGHT - 70, WIDTH, 70))
         pygame.draw.line(surface, BG_SURFACE, (0, HEIGHT - 70), (WIDTH, HEIGHT - 70))
-        # Play Tab (Centered)
         Icons.gamepad(surface, PRIMARY, (WIDTH//2, HEIGHT - 45), 24, filled=True)
         draw_text(surface, "Play", FONT_L, PRIMARY, WIDTH//2, HEIGHT - 20, "center")
         pygame.draw.circle(surface, PRIMARY, (WIDTH//2, HEIGHT - 5), 3)
@@ -333,10 +355,15 @@ class GameScreen(BaseScreen):
     def on_enter(self, **kwargs):
         self.mode = kwargs.get("mode", "PVA")
         self.diff = kwargs.get("diff", "MEDIUM")
+        self.algo = kwargs.get("algo", "alpha_beta")
         
-        depth_map = {"EASY": 1, "MEDIUM": 3, "HARD": 5}
-        depth = depth_map.get(self.diff, 3)
-        self.ai = AIPlayer(depth)
+        # Tạo AIPlayer với algorithm và depth được chọn từ menu
+        depth_map = {"EASY": 2, "MEDIUM": 3, "HARD": 4}
+        self.ai = AIPlayer(
+            difficulty=self.diff,
+            algorithm=self.algo,
+            depth=depth_map.get(self.diff, 3),
+        )
         
         self.reset_game()
 
@@ -482,19 +509,37 @@ class GameScreen(BaseScreen):
                     hl_rect = pygame.Rect(self.board_rect.x + c * self.cell_size, self.board_rect.y + r * self.cell_size, self.cell_size, self.cell_size)
                     pygame.draw.rect(surface, PRIMARY, hl_rect, width=2, border_radius=4)
 
-        # 3. Time Bar
-        draw_text(surface, "Thời gian", FONT_M, TEXT_MAIN, sidebar_x, 530)
+        # 3. AI Info Panel (chỉ hiện khi chơi với máy)
+        if self.mode == "PVA":
+            info_y = 150
+            pygame.draw.rect(surface, BG_CARD, (sidebar_x, info_y, 340, 130), border_radius=12)
+            pygame.draw.rect(surface, O_COLOR, (sidebar_x, info_y, 340, 130), width=1, border_radius=12)
+            draw_text(surface, "Thông tin AI", FONT_L, O_COLOR, sidebar_x + 10, info_y + 8)
+            draw_text(surface, f"Thuật toán: {self.ai.algorithm_display}", FONT_M, TEXT_MAIN, sidebar_x + 10, info_y + 32)
+            draw_text(surface, f"Độ sâu: {self.ai.depth}", FONT_M, TEXT_MAIN, sidebar_x + 10, info_y + 52)
+            # Hiện thông số nước đi cuối
+            if self.ai.last_result:
+                lr = self.ai.last_result
+                draw_text(surface, f"Nodes: {lr['nodes_visited']}", FONT_M, TEXT_MUTED, sidebar_x + 10, info_y + 76)
+                draw_text(surface, f"Score: {lr['score']}", FONT_M, TEXT_MUTED, sidebar_x + 170, info_y + 76)
+                draw_text(surface, f"Time: {lr['execution_time']:.3f}s", FONT_M, TEXT_MUTED, sidebar_x + 10, info_y + 96)
+            else:
+                draw_text(surface, "Chưa có nước đi", FONT_S, TEXT_MUTED, sidebar_x + 10, info_y + 80)
+
+        # 4. Time Bar
+        time_y = 300 if self.mode == "PVA" else 150
+        draw_text(surface, "Thời gian", FONT_M, TEXT_MAIN, sidebar_x, time_y)
         
         elapsed = int(time.time() - self.start_time) if not self.is_game_over else 0
         mm, ss = elapsed // 60, elapsed % 60
-        draw_text(surface, f"{mm:02d}:{ss:02d}", FONT_L, PRIMARY, sidebar_x + 340, 540, "right")
-        pygame.draw.rect(surface, BG_SURFACE, (sidebar_x, 560, 340, 8), border_radius=4)
+        draw_text(surface, f"{mm:02d}:{ss:02d}", FONT_L, PRIMARY, sidebar_x + 340, time_y + 10, "right")
+        pygame.draw.rect(surface, BG_SURFACE, (sidebar_x, time_y + 30, 340, 8), border_radius=4)
         progress = min((elapsed % 60) / 60.0, 1.0)
         fill_width = 340 * progress
         if fill_width > 0:
-            pygame.draw.rect(surface, ACCENT, (sidebar_x, 560, fill_width, 8), border_radius=4)
+            pygame.draw.rect(surface, ACCENT, (sidebar_x, time_y + 30, fill_width, 8), border_radius=4)
 
-        # 4. Buttons
+        # 5. Buttons
         self.btn_undo.draw(surface)
         self.btn_restart.draw(surface)
 
