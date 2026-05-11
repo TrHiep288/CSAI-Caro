@@ -31,10 +31,49 @@ O_COLOR      = (214, 75, 75)    # Quân O màu ĐỎ
 ACTIVE_CHIP  = (200, 168, 75)
 BORDER       = (220, 210, 185)
 
+
 pygame.init()
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("Caro AI - Warm Cream")
 CLOCK = pygame.time.Clock()
+
+# Load piece assets
+import os as _os
+# __file__ = .../src/gui_pygame.py -> dirname = .../src -> dirname = project root
+_SRC_DIR    = _os.path.dirname(_os.path.abspath(__file__))
+_ASSETS_DIR = _os.path.join(_os.path.dirname(_SRC_DIR), "assets")
+# Fallback: neu chay tu thu muc goc, dung CWD
+if not _os.path.isdir(_ASSETS_DIR):
+    _ASSETS_DIR = _os.path.join(_os.getcwd(), "assets")
+
+
+def _load_piece(filename):
+    path = _os.path.join(_ASSETS_DIR, filename)
+    try:
+        img = pygame.image.load(path).convert_alpha()
+        return img
+    except Exception:
+        return None
+
+_RAW_X       = _load_piece("X_caro.png")
+_RAW_O       = _load_piece("O_caro.png")
+_RAW_CUP     = _load_piece("cup.jpg")
+_RAW_AI      = _load_piece("AI.jpg")
+_RAW_AVTGAME = _load_piece("avtgame.png")
+_RAW_PVP     = _load_piece("pvp.jpg")
+_PIECE_CACHE: dict = {}  # key: (piece, size) -> scaled Surface
+
+def get_piece_surf(piece: int, size: int):
+    """Return cached scaled surface for piece (1=X, 2=O) at given pixel size."""
+    key = (piece, size)
+    if key not in _PIECE_CACHE:
+        raw = _RAW_X if piece == 1 else _RAW_O
+        if raw:
+            _PIECE_CACHE[key] = pygame.transform.smoothscale(raw, (size, size))
+        else:
+            _PIECE_CACHE[key] = None
+    return _PIECE_CACHE[key]
+
 
 # Fonts (Sử dụng Segoe UI hoặc Fallback)
 def get_font(size, bold=False):
@@ -114,35 +153,6 @@ class Icons:
         pygame.draw.circle(surface, BG_CARD, (center[0] + w/4, center[1] - h/6), size*0.08)
         pygame.draw.line(surface, BG_CARD, (center[0] - w/4, center[1] + h/4), (center[0] + w/4, center[1] + h/4), 2)
 
-    @staticmethod
-    def clock(surface, color, center, size):
-        r = size * 0.4
-        pygame.draw.circle(surface, color, center, r, 2)
-        pygame.draw.line(surface, color, center, (center[0], center[1] - r*0.5), 2)
-        pygame.draw.line(surface, color, center, (center[0] + r*0.4, center[1] + r*0.2), 2)
-
-    @staticmethod
-    def chart(surface, color, center, size):
-        w = size * 0.6
-        h = size * 0.6
-        bar_w = w / 4
-        b1 = pygame.Rect(center[0] - w/2, center[1] + h/2 - h*0.6, bar_w, h*0.6)
-        b2 = pygame.Rect(center[0] - bar_w/2, center[1] + h/2 - h, bar_w, h)
-        b3 = pygame.Rect(center[0] + w/2 - bar_w, center[1] + h/2 - h*0.4, bar_w, h*0.4)
-        for b in [b1, b2, b3]:
-            pygame.draw.rect(surface, color, b, border_radius=2)
-            
-    @staticmethod
-    def trophy(surface, color, center, size):
-        w = size * 0.4
-        h = size * 0.4
-        pygame.draw.rect(surface, color, (center[0] - w*0.4, center[1] + h/2, w*0.8, size*0.1))
-        pygame.draw.line(surface, color, (center[0], center[1]), (center[0], center[1] + h/2), max(2, int(size*0.1)))
-        cup_rect = pygame.Rect(center[0] - w/2, center[1] - h, w, h*2)
-        pygame.draw.arc(surface, color, cup_rect, math.pi, math.pi*2, max(2, int(size*0.1)))
-        pygame.draw.line(surface, color, (center[0] - w/2, center[1]), (center[0] + w/2, center[1]), max(2, int(size*0.1)))
-        pygame.draw.arc(surface, color, (center[0] - w*0.8, center[1] - h*0.5, w*0.6, h), math.pi/2, math.pi*1.5, 2)
-        pygame.draw.arc(surface, color, (center[0] + w*0.2, center[1] - h*0.5, w*0.6, h), -math.pi/2, math.pi/2, 2)
 
 # ==========================================
 # 2. HELPER FUNCTIONS & UI COMPONENTS
@@ -300,12 +310,25 @@ class MenuScreen(BaseScreen):
         draw_text(surface, "Caro AI", FONT_L, TEXT_MAIN, WIDTH//2, 40, "center")
         Icons.gear(surface, TEXT_MAIN, (WIDTH - 30, 40), 24)
 
-        # 2. Hero Section
-        hero_rect = pygame.Rect(WIDTH//2 - 40, 80, 80, 80)
-        pygame.draw.rect(surface, BG_CARD, hero_rect, border_radius=20)
-        Icons.gamepad(surface, PRIMARY, (WIDTH//2, 120), 40)
-        draw_text(surface, "Chào mừng bạn!", FONT_XL, TEXT_MAIN, WIDTH//2, 190, "center")
-        draw_text(surface, "Thử thách trí tuệ với trò chơi Cờ Caro đỉnh cao.", FONT_M, TEXT_MUTED, WIDTH//2, 220, "center")
+        # 2. Hero Section — dung anh AI.jpg
+        # 2. Hero Section - dung avtgame.png
+        hero_size = 90
+        hero_x = WIDTH // 2 - hero_size // 2
+        hero_y = 75
+        raw_hero = _RAW_AVTGAME
+        if raw_hero:
+            hero_surf = pygame.transform.smoothscale(raw_hero, (hero_size, hero_size))
+            mask = pygame.Surface((hero_size, hero_size), pygame.SRCALPHA)
+            pygame.draw.circle(mask, (255,255,255,255), (hero_size//2, hero_size//2), hero_size//2)
+            hero_surf.blit(mask, (0,0), special_flags=pygame.BLEND_RGBA_MIN)
+            draw_shadow(surface, pygame.Rect(hero_x, hero_y, hero_size, hero_size), hero_size//2, offset=(0,5), color=(0,0,0,25))
+            surface.blit(hero_surf, (hero_x, hero_y))
+            pygame.draw.circle(surface, ACCENT, (WIDTH//2, hero_y + hero_size//2), hero_size//2 + 2, 2)
+        else:
+            pygame.draw.rect(surface, BG_CARD, pygame.Rect(WIDTH//2-40, hero_y, 80, 80), border_radius=20)
+            Icons.gamepad(surface, PRIMARY, (WIDTH//2, hero_y+40), 40)
+        draw_text(surface, "Chao mung ban!", FONT_XL, TEXT_MAIN, WIDTH//2, 190, "center")
+        draw_text(surface, "Thu thach tri tue voi tro choi Co Caro dinh cao.", FONT_M, TEXT_MUTED, WIDTH//2, 220, "center")
 
         # 3. Chế độ chơi
         draw_text(surface, "Chế độ chơi", FONT_L, TEXT_MAIN, WIDTH//2 - 200, 270)
@@ -313,17 +336,40 @@ class MenuScreen(BaseScreen):
         # Card 1: PVP
         bg_pvp = ACCENT if self.selected_mode == "PVP" else BG_CARD
         pygame.draw.rect(surface, bg_pvp, self.card_pvp, border_radius=16)
-        pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVP" else BG_CARD, (self.card_pvp.x + 30, 335), 18)
-        Icons.people(surface, TEXT_MAIN, (self.card_pvp.x + 30, 335), 20)
-        draw_text(surface, "Người vs Người", FONT_L, TEXT_MAIN, self.card_pvp.x + 60, 320)
-        draw_text(surface, "Chơi cùng bạn bè trên cùng 1 máy", FONT_S, TEXT_MUTED if self.selected_mode != "PVP" else TEXT_MAIN, self.card_pvp.x + 60, 345)
+        pvp_th = 36
+        pvp_th_x = self.card_pvp.x + 10
+        pvp_th_y = 317
+        if _RAW_PVP:
+            pvp_thumb = pygame.transform.smoothscale(_RAW_PVP, (pvp_th, pvp_th))
+            mask3 = pygame.Surface((pvp_th, pvp_th), pygame.SRCALPHA)
+            pygame.draw.circle(mask3, (255,255,255,255), (pvp_th//2, pvp_th//2), pvp_th//2)
+            pvp_thumb.blit(mask3, (0,0), special_flags=pygame.BLEND_RGBA_MIN)
+            surface.blit(pvp_thumb, (pvp_th_x, pvp_th_y))
+            pygame.draw.circle(surface, ACCENT if self.selected_mode=="PVP" else BORDER, (pvp_th_x+pvp_th//2, pvp_th_y+pvp_th//2), pvp_th//2+1, 1)
+        else:
+            pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVP" else BG_CARD, (self.card_pvp.x + 30, 335), 18)
+            Icons.people(surface, TEXT_MAIN, (self.card_pvp.x + 30, 335), 20)
+        draw_text(surface, "Nguoi vs Nguoi", FONT_L, TEXT_MAIN, self.card_pvp.x + 55, 320)
+        draw_text(surface, "Choi cung ban be tren cung 1 may", FONT_S, TEXT_MUTED if self.selected_mode != "PVP" else TEXT_MAIN, self.card_pvp.x + 55, 345)
 
         # Card 2: PVA
         bg_pva = ACCENT if self.selected_mode == "PVA" else BG_CARD
         pygame.draw.rect(surface, bg_pva, self.card_pva, border_radius=16)
-        pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVA" else BG_CARD, (self.card_pva.x + 30, 425), 18)
-        Icons.robot(surface, TEXT_MAIN, (self.card_pva.x + 30, 425), 20)
-        draw_text(surface, "Người vs AI", FONT_L, TEXT_MAIN, self.card_pva.x + 60, 410)
+        # Thumbnail AI.jpg tron trong card
+        ai_th = 36
+        ai_th_x = self.card_pva.x + 10
+        ai_th_y = 407
+        if _RAW_AI:
+            ai_thumb = pygame.transform.smoothscale(_RAW_AI, (ai_th, ai_th))
+            mask2 = pygame.Surface((ai_th, ai_th), pygame.SRCALPHA)
+            pygame.draw.circle(mask2, (255,255,255,255), (ai_th//2, ai_th//2), ai_th//2)
+            ai_thumb.blit(mask2, (0,0), special_flags=pygame.BLEND_RGBA_MIN)
+            surface.blit(ai_thumb, (ai_th_x, ai_th_y))
+            pygame.draw.circle(surface, ACCENT if self.selected_mode=="PVA" else BORDER, (ai_th_x+ai_th//2, ai_th_y+ai_th//2), ai_th//2+1, 1)
+        else:
+            pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVA" else BG_CARD, (self.card_pva.x + 30, 425), 18)
+            Icons.robot(surface, TEXT_MAIN, (self.card_pva.x + 30, 425), 20)
+        draw_text(surface, "Nguoi vs AI", FONT_L, TEXT_MAIN, self.card_pva.x + 55, 410)
         
         if self.selected_mode == "PVA":
             # Chips độ khó
@@ -535,37 +581,56 @@ class GameScreen(BaseScreen):
         draw_text(surface, "Caro AI", FONT_L, TEXT_MAIN, sidebar_x + 170, 30, "center")
         Icons.gear(surface, TEXT_MAIN, (sidebar_x + 325, 30), 24)
         
-        # Panel X
-        p1_rect = pygame.Rect(sidebar_x, 80, 160, 50)
-        pygame.draw.rect(surface, BG_CARD if self.turn == 1 else BG_MAIN, p1_rect, border_radius=12)
-        if self.turn == 1: pygame.draw.rect(surface, ACCENT, p1_rect, width=2, border_radius=12)
-        
-        name_1 = "BẠN"
-        if self.mode == "PVA":
-            name_1 = "AI" if self.first_player == "AI" else "BẠN"
+        # Panel X (Player 1)
+        p1_rect = pygame.Rect(sidebar_x, 55, 165, 70)
+        is_p1_active = self.turn == 1
+        p1_bg = BG_CARD
+        pygame.draw.rect(surface, p1_bg, p1_rect, border_radius=14)
+        if is_p1_active:
+            draw_shadow(surface, p1_rect, 14, offset=(0,3), color=(200,168,75,40))
+            pygame.draw.rect(surface, ACCENT, p1_rect, width=2, border_radius=14)
+
+        # Icon X tu asset
+        icon_sz = 36
+        x_surf = get_piece_surf(1, icon_sz)
+        if x_surf:
+            surface.blit(x_surf, (p1_rect.x + 10, p1_rect.y + (p1_rect.h - icon_sz)//2))
         else:
-            name_1 = "NGƯỜI 1"
-        draw_text(surface, name_1, FONT_S, TEXT_MUTED, p1_rect.x + 20, 90)
-        draw_text(surface, "X", FONT_L, X_COLOR, p1_rect.x + 130, 105, "center")
-        
-        text_1 = "Lượt của X" if not (self.mode == "PVA" and self.turn == 1 and self.thinking) else "Đang suy nghĩ..."
-        if self.turn == 1: draw_text(surface, text_1, FONT_M, TEXT_MAIN, p1_rect.x + 20, 105)
-        
-        # Panel O
-        p2_rect = pygame.Rect(sidebar_x + 180, 80, 160, 50)
-        pygame.draw.rect(surface, BG_CARD if self.turn == 2 else BG_MAIN, p2_rect, border_radius=12)
-        if self.turn == 2: pygame.draw.rect(surface, ACCENT, p2_rect, width=2, border_radius=12)
-        
-        name_2 = "AI"
-        if self.mode == "PVA":
-            name_2 = "BẠN" if self.first_player == "AI" else "AI"
+            draw_text(surface, "X", FONT_L, X_COLOR, p1_rect.x + 28, p1_rect.centery, "center")
+
+        name_1 = ("AI" if self.first_player == "AI" else "BAN") if self.mode == "PVA" else "NGUOI 1"
+        draw_text(surface, name_1, FONT_S, TEXT_MUTED, p1_rect.x + 54, p1_rect.y + 14)
+        if is_p1_active:
+            thinking_1 = self.mode == "PVA" and self.turn == 1 and self.thinking
+            status_1 = "Dang su nghi..." if thinking_1 else "Luot cua X"
+            draw_text(surface, status_1, FONT_M, PRIMARY if not thinking_1 else O_COLOR, p1_rect.x + 54, p1_rect.y + 38)
         else:
-            name_2 = "NGƯỜI 2"
-        draw_text(surface, name_2, FONT_S, TEXT_MUTED, p2_rect.x + 20, 90)
-        draw_text(surface, "O", FONT_L, O_COLOR, p2_rect.x + 130, 105, "center")
-        
-        text_2 = "Lượt của O" if not (self.mode == "PVA" and self.turn == 2 and self.thinking) else "Đang suy nghĩ..."
-        if self.turn == 2: draw_text(surface, text_2, FONT_M, TEXT_MAIN, p2_rect.x + 20, 105)
+            draw_text(surface, "Cho...", FONT_M, TEXT_MUTED, p1_rect.x + 54, p1_rect.y + 38)
+
+        # Panel O (Player 2)
+        p2_rect = pygame.Rect(sidebar_x + 175, 55, 165, 70)
+        is_p2_active = self.turn == 2
+        pygame.draw.rect(surface, BG_CARD, p2_rect, border_radius=14)
+        if is_p2_active:
+            draw_shadow(surface, p2_rect, 14, offset=(0,3), color=(200,168,75,40))
+            pygame.draw.rect(surface, ACCENT, p2_rect, width=2, border_radius=14)
+
+        # Icon O tu asset
+        o_surf = get_piece_surf(2, icon_sz)
+        if o_surf:
+            surface.blit(o_surf, (p2_rect.x + 10, p2_rect.y + (p2_rect.h - icon_sz)//2))
+        else:
+            draw_text(surface, "O", FONT_L, O_COLOR, p2_rect.x + 28, p2_rect.centery, "center")
+
+        name_2 = ("BAN" if self.first_player == "AI" else "AI") if self.mode == "PVA" else "NGUOI 2"
+        draw_text(surface, name_2, FONT_S, TEXT_MUTED, p2_rect.x + 54, p2_rect.y + 14)
+        if is_p2_active:
+            thinking_2 = self.mode == "PVA" and self.turn == 2 and self.thinking
+            status_2 = "Dang su nghi..." if thinking_2 else "Luot cua O"
+            draw_text(surface, status_2, FONT_M, PRIMARY if not thinking_2 else X_COLOR, p2_rect.x + 54, p2_rect.y + 38)
+        else:
+            draw_text(surface, "Cho...", FONT_M, TEXT_MUTED, p2_rect.x + 54, p2_rect.y + 38)
+
 
         # 2. Board
         draw_shadow(surface, self.board_rect, 16, offset=(0, 6), color=(0,0,0,18))
@@ -589,26 +654,29 @@ class GameScreen(BaseScreen):
                     hover_rect = pygame.Rect(self.board_rect.x + c * self.cell_size, self.board_rect.y + r * self.cell_size, self.cell_size, self.cell_size)
                     pygame.draw.rect(surface, BG_SURFACE, hover_rect, border_radius=4)
 
-                # Ve X / O voi anti-aliasing (supersampling x3)
+                # Ve X / O tu file assets
                 val = self.logic_board.grid[r][c]
-                cs = self.cell_size
-                pad = max(6, cs // 6)
-                size = cs - pad * 2
-                scale = 3
-                big = size * scale
-                if val == 1:  # X - xanh duong
-                    tmp = pygame.Surface((big, big), pygame.SRCALPHA)
-                    th = max(3, cs // 8) * scale
-                    pygame.draw.line(tmp, X_COLOR, (th//2, th//2), (big-th//2, big-th//2), th)
-                    pygame.draw.line(tmp, X_COLOR, (th//2, big-th//2), (big-th//2, th//2), th)
-                    sm = pygame.transform.smoothscale(tmp, (size, size))
-                    surface.blit(sm, (cx - size//2, cy - size//2))
-                elif val == 2:  # O - do
-                    tmp = pygame.Surface((big, big), pygame.SRCALPHA)
-                    th = max(3, cs // 8) * scale
-                    pygame.draw.circle(tmp, O_COLOR, (big//2, big//2), big//2 - th, th)
-                    sm = pygame.transform.smoothscale(tmp, (size, size))
-                    surface.blit(sm, (cx - size//2, cy - size//2))
+                if val in (1, 2):
+                    cs = self.cell_size
+                    pad = max(4, cs // 8)
+                    piece_size = cs - pad * 2
+                    surf = get_piece_surf(val, piece_size)
+                    if surf:
+                        surface.blit(surf, (cx - piece_size // 2, cy - piece_size // 2))
+                    else:
+                        # Fallback: ve tay neu load asset that bai
+                        if val == 1:
+                            th = max(3, cs // 8) * 3; big = piece_size * 3
+                            tmp = pygame.Surface((big, big), pygame.SRCALPHA)
+                            pygame.draw.line(tmp, X_COLOR, (th//2, th//2), (big-th//2, big-th//2), th)
+                            pygame.draw.line(tmp, X_COLOR, (th//2, big-th//2), (big-th//2, th//2), th)
+                            surface.blit(pygame.transform.smoothscale(tmp, (piece_size, piece_size)), (cx - piece_size//2, cy - piece_size//2))
+                        else:
+                            th = max(3, cs // 8) * 3; big = piece_size * 3
+                            tmp = pygame.Surface((big, big), pygame.SRCALPHA)
+                            pygame.draw.circle(tmp, O_COLOR, (big//2, big//2), big//2 - th, th)
+                            surface.blit(pygame.transform.smoothscale(tmp, (piece_size, piece_size)), (cx - piece_size//2, cy - piece_size//2))
+
 
                 # Last move highlight
                 if self.last_move == (r, c):
@@ -706,13 +774,22 @@ class ResultScreen(BaseScreen):
     def draw(self, surface):
         surface.fill(BG_MAIN)
         
-        # 1. Trophy
-        pygame.draw.circle(surface, ACCENT, (WIDTH//2, 180), 50)
-        Icons.trophy(surface, BG_CARD, (WIDTH//2, 180), 50)
+        # 1. Trophy (dung anh cup.png)
+        cup_size = 130
+        cup_x = WIDTH // 2 - cup_size // 2
+        cup_y = 100
+        if _RAW_CUP:
+            cup_surf = pygame.transform.smoothscale(_RAW_CUP, (cup_size, cup_size))
+            cup_rect = pygame.Rect(cup_x, cup_y, cup_size, cup_size)
+            draw_shadow(surface, cup_rect, 20, offset=(0, 8), color=(0, 0, 0, 30))
+            surface.blit(cup_surf, (cup_x, cup_y))
+        else:
+            pygame.draw.circle(surface, ACCENT, (WIDTH//2, 155), 55)
+            pygame.draw.circle(surface, BG_CARD, (WIDTH//2, 155), 35)
 
         # 2. Title
         if self.winner == "Bạn" or self.winner == "Người 1":
-            title = f"{self.winner} thắng! 🎉"
+            title = f"{self.winner} thắng!"
             sub = "Chiến thuật tuyệt vời!"
         elif self.winner == "AI" or self.winner == "Người 2":
             title = f"{self.winner} thắng!"
