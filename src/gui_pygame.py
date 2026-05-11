@@ -1,8 +1,16 @@
 import pygame
 import sys
 import time
+import math
+import ctypes
 from src.board import Board
 from src.ai import AIPlayer
+
+try:
+    if sys.platform == "win32":
+        ctypes.windll.user32.SetProcessDPIAware()
+except Exception:
+    pass
 
 # ==========================================
 # 1. CẤU HÌNH & MÀU SẮC (WARM CREAM THEME)
@@ -18,9 +26,10 @@ ACCENT       = (200, 168, 75)
 PRIMARY      = (139, 105, 20)
 TEXT_MAIN    = (44, 42, 32)
 TEXT_MUTED   = (140, 128, 100)
-X_COLOR      = (214, 75, 75)
-O_COLOR      = (58, 111, 204)
+X_COLOR      = (58, 111, 204)   # Quân X màu XANH
+O_COLOR      = (214, 75, 75)    # Quân O màu ĐỎ
 ACTIVE_CHIP  = (200, 168, 75)
+BORDER       = (220, 210, 185)
 
 pygame.init()
 SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -40,8 +49,7 @@ FONT_M = get_font(14)
 FONT_L = get_font(16, bold=True)
 FONT_XL = get_font(22, bold=True)
 FONT_XXL = get_font(28, bold=True)
-
-import math
+  
 class Icons:
     @staticmethod
     def grid(surface, color, center, size):
@@ -151,6 +159,12 @@ def draw_text(surface, text, font, color, x, y, align="left"):
         rect.topleft = (x, y)
     surface.blit(text_obj, rect)
 
+def draw_shadow(sf, rect, radius, offset=(0, 4), color=(0, 0, 0, 30)):
+    s = pygame.Surface((rect.w + abs(offset[0]) + 8, rect.h + abs(offset[1]) + 8), pygame.SRCALPHA)
+    sr = pygame.Rect(4, 4, rect.w, rect.h)
+    pygame.draw.rect(s, color, sr, border_radius=radius)
+    sf.blit(s, (rect.x + offset[0] - 4, rect.y + offset[1] - 4))
+
 class Button:
     def __init__(self, x, y, w, h, text, bg_color, text_color, font, border_radius=14, outline_color=None):
         self.rect = pygame.Rect(x, y, w, h)
@@ -163,21 +177,26 @@ class Button:
         self.is_hovered = False
 
     def draw(self, surface):
-        # Hover effect
+        y_off = -2 if self.is_hovered else 0
+        draw_r = self.rect.copy()
+        draw_r.y += y_off
         current_bg = self.bg_color
         if self.is_hovered and self.bg_color:
-            # Sáng hơn 10%
-            current_bg = tuple(min(255, int(c * 1.1)) for c in self.bg_color)
-            
+            current_bg = tuple(min(255, int(c * 1.12)) for c in self.bg_color)
+            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+        shadow_offset = (0, 6) if self.is_hovered else (0, 3)
         if current_bg:
-            pygame.draw.rect(surface, current_bg, self.rect, border_radius=self.border_radius)
+            draw_shadow(surface, draw_r, self.border_radius, offset=shadow_offset, color=(0,0,0,25))
+            pygame.draw.rect(surface, current_bg, draw_r, border_radius=self.border_radius)
         if self.outline_color:
-            pygame.draw.rect(surface, self.outline_color, self.rect, width=1, border_radius=self.border_radius)
-            
-        draw_text(surface, self.text, self.font, self.text_color, self.rect.centerx, self.rect.centery, "center")
+            pygame.draw.rect(surface, self.outline_color, draw_r, width=1, border_radius=self.border_radius)
+        draw_text(surface, self.text, self.font, self.text_color, draw_r.centerx, draw_r.centery, "center")
 
     def check_hover(self, pos):
+        prev = self.is_hovered
         self.is_hovered = self.rect.collidepoint(pos)
+        if not self.is_hovered and prev:
+            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
 
     def is_clicked(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -317,24 +336,24 @@ class MenuScreen(BaseScreen):
                     pygame.draw.rect(surface, PRIMARY, chip, width=1, border_radius=10)
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
-            # Chips thuật toán
+            # Chips thuat toan
             draw_text(surface, "THUẬT TOÁN:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 525)
             for chip, name, code in [(self.chip_minimax, "Minimax", "minimax"), (self.chip_alphabeta, "Alpha-Beta", "alpha_beta")]:
                 if self.selected_algo == code:
-                    pygame.draw.rect(surface, O_COLOR, chip, border_radius=10)
+                    pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
                     draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
                 else:
-                    pygame.draw.rect(surface, O_COLOR, chip, width=1, border_radius=10)
+                    pygame.draw.rect(surface, PRIMARY, chip, width=1, border_radius=10)
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
-            # Chips đi trước
+            # Chips di truoc
             draw_text(surface, "ĐI TRƯỚC:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 585)
-            for chip, name, code in [(self.chip_first_human, "Người", "HUMAN"), (self.chip_first_ai, "AI", "AI")]:
+            for chip, name, code in [(self.chip_first_human, "Nguoi", "HUMAN"), (self.chip_first_ai, "AI", "AI")]:
                 if self.selected_first == code:
-                    pygame.draw.rect(surface, X_COLOR if code == "HUMAN" else O_COLOR, chip, border_radius=10)
+                    pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
                     draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
                 else:
-                    pygame.draw.rect(surface, X_COLOR if code == "HUMAN" else O_COLOR, chip, width=1, border_radius=10)
+                    pygame.draw.rect(surface, PRIMARY, chip, width=1, border_radius=10)
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
         # 4. Nút Bắt đầu
@@ -354,16 +373,19 @@ class GameScreen(BaseScreen):
         self.board_pixel_size = 700
         self.cell_size = self.board_pixel_size // self.board_size
         self.board_rect = pygame.Rect(50, 50, self.cell_size * self.board_size, self.cell_size * self.board_size)
-        
+
         sidebar_x = 800
-        self.btn_undo = Button(sidebar_x, 600, 160, 45, "↩ Đánh lại", None, TEXT_MUTED, FONT_L, 12, TEXT_MUTED)
-        self.btn_restart = Button(sidebar_x + 180, 600, 160, 45, "↺ Chơi mới", ACCENT, PRIMARY, FONT_L, 12)
-        
+        self.btn_undo        = Button(sidebar_x,       600, 160, 45, "Đánh lại",   None,    TEXT_MUTED, FONT_L, 12, TEXT_MUTED)
+        self.btn_restart     = Button(sidebar_x + 180, 600, 160, 45, "Chơi mới",   ACCENT,  PRIMARY,    FONT_L, 12)
+        self.btn_pause       = Button(sidebar_x,       655, 100, 38, "Tạm dừng",   BG_CARD, TEXT_MAIN,  FONT_M, 10, BORDER)
+        self.btn_change_mode = Button(sidebar_x + 115, 655, 115, 38, "Đổi chế Độ", BG_CARD, TEXT_MAIN,  FONT_M, 10, BORDER)
+        self.btn_quit        = Button(sidebar_x + 245, 655, 95,  38, "Thoát",      (210,80,80), BG_CARD, FONT_M, 10)
+
         self.reset_game()
 
     def reset_game(self):
         self.logic_board = Board()
-        self.turn = 1 # 1 is X, 2 is O
+        self.turn = 1
         self.last_move = None
         self.hovered_cell = None
         self.moves_count = 0
@@ -371,6 +393,9 @@ class GameScreen(BaseScreen):
         self.is_game_over = False
         self.moves_history = []
         self.thinking = False
+        self.is_paused = False
+        self.paused_elapsed = 0   # tong thoi gian da dung
+        self.pause_start = None
 
     def on_enter(self, **kwargs):
         self.mode = kwargs.get("mode", "PVA")
@@ -418,8 +443,11 @@ class GameScreen(BaseScreen):
             pos = event.pos
             self.btn_undo.check_hover(pos)
             self.btn_restart.check_hover(pos)
-            
-            if self.board_rect.collidepoint(pos):
+            self.btn_pause.check_hover(pos)
+            self.btn_change_mode.check_hover(pos)
+            self.btn_quit.check_hover(pos)
+
+            if not self.is_paused and self.board_rect.collidepoint(pos):
                 col = (pos[0] - self.board_rect.x) // self.cell_size
                 row = (pos[1] - self.board_rect.y) // self.cell_size
                 if 0 <= col < self.board_size and 0 <= row < self.board_size and self.logic_board.grid[row][col] == 0:
@@ -430,41 +458,62 @@ class GameScreen(BaseScreen):
                 self.hovered_cell = None
 
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.btn_undo.is_clicked(event):
-                if not self.is_game_over and len(self.moves_history) >= (2 if self.mode == "PVA" else 1):
-                    r, c = self.moves_history.pop()
-                    self.logic_board.undo_move(r, c)
-                    if self.mode == "PVA":
+            # Pause / Resume
+            if self.btn_pause.is_clicked(event):
+                if not self.is_game_over:
+                    if self.is_paused:
+                        # Resume: bo sung thoi gian pause vao paused_elapsed
+                        self.paused_elapsed += time.time() - self.pause_start
+                        self.pause_start = None
+                        self.is_paused = False
+                    else:
+                        self.pause_start = time.time()
+                        self.is_paused = True
+
+            # Doi che do -> ve Menu
+            if self.btn_change_mode.is_clicked(event):
+                self.manager.change_screen("Menu")
+
+            # Thoat
+            if self.btn_quit.is_clicked(event):
+                pygame.quit()
+                sys.exit()
+
+            if not self.is_paused:
+                if self.btn_undo.is_clicked(event):
+                    if not self.is_game_over and len(self.moves_history) >= (2 if self.mode == "PVA" else 1):
                         r, c = self.moves_history.pop()
                         self.logic_board.undo_move(r, c)
-                    else:
-                        self.turn = 3 - self.turn
-                    self.last_move = self.moves_history[-1] if self.moves_history else None
-                    self.moves_count = len(self.moves_history)
-            
-            if self.btn_restart.is_clicked(event):
-                self.reset_game()
+                        if self.mode == "PVA":
+                            r, c = self.moves_history.pop()
+                            self.logic_board.undo_move(r, c)
+                        else:
+                            self.turn = 3 - self.turn
+                        self.last_move = self.moves_history[-1] if self.moves_history else None
+                        self.moves_count = len(self.moves_history)
 
-            if self.hovered_cell and not self.is_game_over and not self.thinking:
-                if self.mode == "PVP" or (self.mode == "PVA" and self.turn == self.human_player):
-                    r, c = self.hovered_cell
-                    if self.logic_board.make_move(r, c, self.turn):
-                        self.last_move = (r, c)
-                        self.moves_history.append((r, c))
-                        self.moves_count += 1
-                        self.check_win()
-                        if not self.is_game_over:
-                            self.turn = 3 - self.turn # Switch turn
-                            self.hovered_cell = None
+                if self.btn_restart.is_clicked(event):
+                    self.reset_game()
+
+                if self.hovered_cell and not self.is_game_over and not self.thinking:
+                    if self.mode == "PVP" or (self.mode == "PVA" and self.turn == self.human_player):
+                        r, c = self.hovered_cell
+                        if self.logic_board.make_move(r, c, self.turn):
+                            self.last_move = (r, c)
+                            self.moves_history.append((r, c))
+                            self.moves_count += 1
+                            self.check_win()
+                            if not self.is_game_over:
+                                self.turn = 3 - self.turn
+                                self.hovered_cell = None
 
     def update(self):
-        if not self.is_game_over and self.mode == "PVA" and self.turn == self.ai_player and not self.thinking:
+        if self.is_paused or self.is_game_over:
+            return
+        if self.mode == "PVA" and self.turn == self.ai_player and not self.thinking:
             self.thinking = True
-            
-            # Draw once to show "Đang suy nghĩ"
             self.draw(SCREEN)
             pygame.display.flip()
-            
             ai_move = self.ai.get_best_move(self.logic_board, self.ai_player)
             if ai_move:
                 r, c = ai_move
@@ -519,8 +568,9 @@ class GameScreen(BaseScreen):
         if self.turn == 2: draw_text(surface, text_2, FONT_M, TEXT_MAIN, p2_rect.x + 20, 105)
 
         # 2. Board
+        draw_shadow(surface, self.board_rect, 16, offset=(0, 6), color=(0,0,0,18))
         pygame.draw.rect(surface, BG_CARD, self.board_rect, border_radius=16)
-        
+
         # Vẽ lưới
         for i in range(1, self.board_size):
             pygame.draw.line(surface, BG_SURFACE, (self.board_rect.x, self.board_rect.y + i * self.cell_size), 
@@ -538,22 +588,32 @@ class GameScreen(BaseScreen):
                 if self.hovered_cell == (r, c):
                     hover_rect = pygame.Rect(self.board_rect.x + c * self.cell_size, self.board_rect.y + r * self.cell_size, self.cell_size, self.cell_size)
                     pygame.draw.rect(surface, BG_SURFACE, hover_rect, border_radius=4)
-                
-                # Vẽ X / O
+
+                # Ve X / O voi anti-aliasing (supersampling x3)
                 val = self.logic_board.grid[r][c]
-                if val == 1:
-                    pygame.draw.circle(surface, BG_MAIN, (cx, cy), self.cell_size//2 - 2)
-                    pygame.draw.circle(surface, X_COLOR, (cx, cy), self.cell_size//2 - 2, 2)
-                    draw_text(surface, "×", FONT_L, X_COLOR, cx, cy-2, "center")
-                elif val == 2:
-                    pygame.draw.circle(surface, BG_MAIN, (cx, cy), self.cell_size//2 - 2)
-                    pygame.draw.circle(surface, O_COLOR, (cx, cy), self.cell_size//2 - 2, 2)
-                    draw_text(surface, "○", FONT_M, O_COLOR, cx, cy, "center")
-                    
+                cs = self.cell_size
+                pad = max(6, cs // 6)
+                size = cs - pad * 2
+                scale = 3
+                big = size * scale
+                if val == 1:  # X - xanh duong
+                    tmp = pygame.Surface((big, big), pygame.SRCALPHA)
+                    th = max(3, cs // 8) * scale
+                    pygame.draw.line(tmp, X_COLOR, (th//2, th//2), (big-th//2, big-th//2), th)
+                    pygame.draw.line(tmp, X_COLOR, (th//2, big-th//2), (big-th//2, th//2), th)
+                    sm = pygame.transform.smoothscale(tmp, (size, size))
+                    surface.blit(sm, (cx - size//2, cy - size//2))
+                elif val == 2:  # O - do
+                    tmp = pygame.Surface((big, big), pygame.SRCALPHA)
+                    th = max(3, cs // 8) * scale
+                    pygame.draw.circle(tmp, O_COLOR, (big//2, big//2), big//2 - th, th)
+                    sm = pygame.transform.smoothscale(tmp, (size, size))
+                    surface.blit(sm, (cx - size//2, cy - size//2))
+
                 # Last move highlight
                 if self.last_move == (r, c):
                     hl_rect = pygame.Rect(self.board_rect.x + c * self.cell_size, self.board_rect.y + r * self.cell_size, self.cell_size, self.cell_size)
-                    pygame.draw.rect(surface, PRIMARY, hl_rect, width=2, border_radius=4)
+                    pygame.draw.rect(surface, ACCENT, hl_rect, width=2, border_radius=4)
 
         # 3. AI Info Panel (chỉ hiện khi chơi với máy)
         if self.mode == "PVA":
@@ -574,9 +634,16 @@ class GameScreen(BaseScreen):
 
         # 4. Time Bar
         time_y = 300 if self.mode == "PVA" else 150
-        draw_text(surface, "Thời gian", FONT_M, TEXT_MAIN, sidebar_x, time_y)
-        
-        elapsed = int(time.time() - self.start_time) if not self.is_game_over else 0
+        draw_text(surface, "Thoi gian", FONT_M, TEXT_MAIN, sidebar_x, time_y)
+
+        # Tinh thoi gian chuan (tru khoang da pause)
+        if not self.is_game_over:
+            paused_total = self.paused_elapsed
+            if self.is_paused and self.pause_start:
+                paused_total += time.time() - self.pause_start
+            elapsed = int(time.time() - self.start_time - paused_total)
+        else:
+            elapsed = 0
         mm, ss = elapsed // 60, elapsed % 60
         draw_text(surface, f"{mm:02d}:{ss:02d}", FONT_L, PRIMARY, sidebar_x + 340, time_y + 10, "right")
         pygame.draw.rect(surface, BG_SURFACE, (sidebar_x, time_y + 30, 340, 8), border_radius=4)
@@ -589,13 +656,32 @@ class GameScreen(BaseScreen):
         self.btn_undo.draw(surface)
         self.btn_restart.draw(surface)
 
+        # Label tren btn_pause phu thuoc trang thai
+        self.btn_pause.text = "Tiep tuc" if self.is_paused else "Tam dung"
+        self.btn_pause.bg_color = ACCENT if self.is_paused else BG_CARD
+        self.btn_pause.text_color = PRIMARY if self.is_paused else TEXT_MAIN
+        self.btn_pause.draw(surface)
+        self.btn_change_mode.draw(surface)
+        self.btn_quit.draw(surface)
+
+        # 6. Pause overlay
+        if self.is_paused:
+            overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            overlay.fill((0, 0, 0, 110))
+            surface.blit(overlay, (0, 0))
+            box = pygame.Rect(WIDTH//2 - 160, HEIGHT//2 - 70, 320, 140)
+            draw_shadow(surface, box, 20, offset=(0, 8), color=(0, 0, 0, 60))
+            pygame.draw.rect(surface, BG_CARD, box, border_radius=20)
+            draw_text(surface, "Tam dung", FONT_XL, TEXT_MAIN, WIDTH//2, HEIGHT//2 - 30, "center")
+            draw_text(surface, "Nhan 'Tiep tuc' de choi lai", FONT_M, TEXT_MUTED, WIDTH//2, HEIGHT//2 + 15, "center")
+
 
 class ResultScreen(BaseScreen):
     def __init__(self, manager):
         super().__init__(manager)
         center_x = WIDTH // 2
         card_w = 400
-        self.btn_replay = Button(center_x - card_w//2, 500, card_w, 50, "↺ Chơi lại", ACCENT, PRIMARY, FONT_L, 14)
+        self.btn_replay = Button(center_x - card_w//2, 500, card_w, 50, "Chơi lại", ACCENT, PRIMARY, FONT_L, 14)
         self.btn_menu = Button(center_x - card_w//2, 570, card_w, 50, "Về Menu", None, TEXT_MUTED, FONT_L, 14, TEXT_MUTED)
         self.winner = ""
         self.moves = 0
