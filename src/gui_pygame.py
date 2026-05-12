@@ -483,7 +483,16 @@ class GameScreen(BaseScreen):
             
             elapsed = int(time.time() - self.start_time)
             mm, ss = elapsed // 60, elapsed % 60
-            self.manager.change_screen("Result", winner=winner_name, moves=self.moves_count, time=f"{mm:02d}:{ss:02d}")
+            self.manager.change_screen(
+                "Result", 
+                winner=winner_name, 
+                moves=self.moves_count, 
+                time=f"{mm:02d}:{ss:02d}",
+                mode=self.mode,
+                diff=self.diff,
+                algo=self.algo,
+                first=self.first_player
+            )
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -584,7 +593,7 @@ class GameScreen(BaseScreen):
                     score = self.ai.last_result.get('score', '?')
                     nodes = self.ai.last_result.get('nodes_visited', '?')
                     exec_time = self.ai.last_result.get('execution_time', '?')
-                    print(f"Máy chọn: ({r}, {c}) | Score: {score} | Nodes: {nodes} | Time: {exec_time}s")
+                    print(f"AI chose: ({r}, {c}) | Score: {score} | Nodes: {nodes} | Time: {exec_time}s")
                 self.logic_board.make_move(r, c, self.ai_player)
                 self.last_move = (r, c)
                 self.moves_history.append((r, c))
@@ -718,8 +727,7 @@ class GameScreen(BaseScreen):
             if self.ai.last_result:
                 lr = self.ai.last_result
                 draw_text(surface, f"Nodes: {lr['nodes_visited']}", FONT_M, TEXT_MUTED, sidebar_x + 10, info_y + 76)
-                draw_text(surface, f"Score: {lr['score']}", FONT_M, TEXT_MUTED, sidebar_x + 170, info_y + 76)
-                draw_text(surface, f"Time: {lr['execution_time']:.3f}s", FONT_M, TEXT_MUTED, sidebar_x + 10, info_y + 96)
+                draw_text(surface, f"Time: {lr['execution_time']:.3f}s", FONT_M, TEXT_MUTED, sidebar_x + 170, info_y + 76)
             else:
                 draw_text(surface, "Chưa có nước đi", FONT_S, TEXT_MUTED, sidebar_x + 10, info_y + 80)
 
@@ -782,6 +790,13 @@ class ResultScreen(BaseScreen):
         self.winner = kwargs.get("winner", "Hòa")
         self.moves = kwargs.get("moves", 0)
         self.time_str = kwargs.get("time", "00:00")
+        # Lưu lại cài đặt trận đấu để khi bấm "Chơi lại" không bị mất
+        self.game_params = {
+            "mode": kwargs.get("mode"),
+            "diff": kwargs.get("diff"),
+            "algo": kwargs.get("algo"),
+            "first": kwargs.get("first")
+        }
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -790,7 +805,7 @@ class ResultScreen(BaseScreen):
             
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.btn_replay.is_clicked(event):
-                self.manager.change_screen("Game")
+                self.manager.change_screen("Game", **self.game_params)
             if self.btn_menu.is_clicked(event):
                 self.manager.change_screen("Menu")
 
