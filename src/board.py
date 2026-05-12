@@ -44,6 +44,10 @@ class Board:
 
         Args:
             size (int): Kích thước bàn cờ. Mặc định là 20.
+                        Tối thiểu phải là 9x9 (Gomoku 4 quân).
+
+        Raises:
+            ValueError: Nếu size < 9.
 
         Ví dụ:
             >>> board = Board()
@@ -52,8 +56,13 @@ class Board:
             >>> board.grid[0][0]  # Ô trống
             0
         """
+        if size < 9:
+            raise ValueError(
+                f"Kích thước bàn cờ phải tối thiểu 9x9 (Gomoku 4 quân), "
+                f"nhưng nhận được {size}x{size}"
+            )
         self.size = size
-        # Tạo ma trận 20x20, tất cả ô ban đầu đều trống (giá trị 0)
+        # Tạo ma trận kích thước size x size, tất cả ô ban đầu đều trống (giá trị 0)
         self.grid = [[0 for _ in range(self.size)] for _ in range(self.size)]
 
     # ================================================================

@@ -12,7 +12,6 @@ Hai thuật toán chính:
   - HARD:   depth=4, Alpha-Beta + Zobrist + Transposition Table
 
 Output: Thuật toán, Depth, Nước đi, Score, Nodes visited, Thời gian.
-Tác giả: [Tên sinh viên]
 Môn: Cơ sở Trí tuệ nhân tạo
 """
 
@@ -115,6 +114,7 @@ class CaroAI:
         ai_player: Quân AI (2=O, MAX).
         human_player: Quân người (1=X, MIN).
         smart_level: 0=Dễ, 1=Vừa, 2=Khó.
+        mode: "minimax" hoặc "alphabeta" - chọn thuật toán.
     """
 
     WIN_SCORE = 1_000_000
@@ -122,7 +122,19 @@ class CaroAI:
 
     def __init__(self, depth=3, ai_player=2, smart_level=2,
                  max_candidates=15, search_radius=1,
-                 use_transposition=False):
+                 use_transposition=False, mode="alphabeta"):
+        """
+        Khởi tạo CaroAI.
+
+        Args:
+            depth: Độ sâu tìm kiếm.
+            ai_player: Quân AI (1 hoặc 2).
+            smart_level: Mức độ thông minh (0=Dễ, 1=Vừa, 2=Khó).
+            max_candidates: Số nước đi ứng viên tối đa.
+            search_radius: Bán kính tìm kiếm xung quanh quân cờ.
+            use_transposition: Có dùng Transposition Table hay không.
+            mode: "minimax" hoặc "alphabeta" - chọn thuật toán.
+        """
         self.depth = depth
         self.evaluator = CaroEvaluator(level=smart_level)
         self.ai_player = ai_player
@@ -131,6 +143,7 @@ class CaroAI:
         self.max_candidates = max_candidates
         self.search_radius = search_radius
         self.use_transposition = use_transposition
+        self.mode = mode if mode in ["minimax", "alphabeta"] else "alphabeta"
         self._zobrist = None
         self._tt = None
         self._current_hash = 0
@@ -265,7 +278,7 @@ class CaroAI:
         - MIN (Người=X) cố gắng tối thiểu hóa điểm.
 
         Returns:
-            dict: {best_move, score, nodes_visited, execution_time}
+            tuple: (best_move, score, nodes_visited, execution_time)
         """
         start_time = time.time()
         self._nodes_visited = 0
@@ -274,12 +287,12 @@ class CaroAI:
             board, depth, is_maximizing
         )
 
-        return {
-            'best_move': best_move,
-            'score': best_score,
-            'nodes_visited': self._nodes_visited,
-            'execution_time': round(time.time() - start_time, 4),
-        }
+        return (
+            best_move,
+            best_score,
+            self._nodes_visited,
+            round(time.time() - start_time, 4),
+        )
 
     def _minimax_recursive(self, board, depth, is_maximizing):
         """Hàm đệ quy Minimax."""
@@ -338,7 +351,7 @@ class CaroAI:
         Khi alpha >= beta → cắt nhánh (prune).
 
         Returns:
-            dict: {best_move, score, nodes_visited, execution_time, tt_hits...}
+            tuple: (best_move, score, nodes_visited, execution_time)
         """
         start_time = time.time()
         self._nodes_visited = 0
@@ -351,21 +364,12 @@ class CaroAI:
             board, depth, alpha, beta, is_maximizing
         )
 
-        tt_info = {}
-        if self._tt:
-            tt_info = {
-                'tt_hits': self._tt.hits,
-                'tt_misses': self._tt.misses,
-                'tt_size': len(self._tt.table),
-            }
-
-        return {
-            'best_move': best_move,
-            'score': best_score,
-            'nodes_visited': self._nodes_visited,
-            'execution_time': round(time.time() - start_time, 4),
-            **tt_info,
-        }
+        return (
+            best_move,
+            best_score,
+            self._nodes_visited,
+            round(time.time() - start_time, 4),
+        )
 
     def _alpha_beta_recursive(self, board, depth, alpha, beta, is_maximizing):
         """Hàm đệ quy Alpha-Beta Pruning."""
@@ -480,21 +484,21 @@ class CaroAI:
         Nodes visited, Thời gian.
 
         Returns:
-            dict: Kết quả gồm best_move, score, nodes_visited, execution_time.
+            tuple: (best_move, score, nodes_visited, execution_time)
         """
-        result = self.minimax(board, self.depth, True)
+        best_move, score, nodes_visited, execution_time = self.minimax(board, self.depth, True)
 
         # In báo cáo kết quả
         print(f"┌─────────────────────────────────────────┐")
         print(f"│ Thuật toán  : Minimax (không cắt nhánh) │")
         print(f"│ Độ sâu      : {self.depth:<25} │")
-        print(f"│ Nước đi     : {str(result['best_move']):<25} │")
-        print(f"│ Điểm (Score): {result['score']:<25} │")
-        print(f"│ Nodes visited: {result['nodes_visited']:<24} │")
-        print(f"│ Thời gian   : {result['execution_time']:.4f}s{' '*19} │")
+        print(f"│ Nước đi     : {str(best_move):<25} │")
+        print(f"│ Điểm (Score): {score:<25} │")
+        print(f"│ Nodes visited: {nodes_visited:<24} │")
+        print(f"│ Thời gian   : {execution_time:.4f}s{' '*19} │")
         print(f"└─────────────────────────────────────────┘")
 
-        return result
+        return (best_move, score, nodes_visited, execution_time)
 
     def get_best_move_alpha_beta(self, board):
         """
@@ -503,24 +507,117 @@ class CaroAI:
         In ra báo cáo đầy đủ.
 
         Returns:
-            dict: Kết quả gồm best_move, score, nodes_visited,
-                  execution_time, tt_hits...
+            tuple: (best_move, score, nodes_visited, execution_time)
         """
-        result = self.alpha_beta(
+        best_move, score, nodes_visited, execution_time = self.alpha_beta(
             board, self.depth, float('-inf'), float('inf'), True)
 
         print(f"┌─────────────────────────────────────────┐")
         print(f"│ Thuật toán  : Alpha-Beta Pruning        │")
         print(f"│ Độ sâu      : {self.depth:<25} │")
-        print(f"│ Nước đi     : {str(result['best_move']):<25} │")
-        print(f"│ Điểm (Score): {result['score']:<25} │")
-        print(f"│ Nodes visited: {result['nodes_visited']:<24} │")
-        print(f"│ Thời gian   : {result['execution_time']:.4f}s{' '*19} │")
-        if self.use_transposition:
-            print(f"│ TT Hits     : {result.get('tt_hits', 0):<25} │")
+        print(f"│ Nước đi     : {str(best_move):<25} │")
+        print(f"│ Điểm (Score): {score:<25} │")
+        print(f"│ Nodes visited: {nodes_visited:<24} │")
+        print(f"│ Thời gian   : {execution_time:.4f}s{' '*19} │")
         print(f"└─────────────────────────────────────────┘")
 
-        return result
+        return (best_move, score, nodes_visited, execution_time)
+
+    # ================================================================
+    # CHỌN THUẬT TOÁN DỰA TRÊN MODE
+    # ================================================================
+
+    def get_best_move(self, board):
+        """
+        Tìm nước đi tốt nhất dựa trên mode được chọn.
+
+        Returns:
+            tuple: (best_move, score, nodes_visited, execution_time)
+        """
+        if self.mode == "minimax":
+            return self.get_best_move_minimax(board)
+        else:  # "alphabeta"
+            return self.get_best_move_alpha_beta(board)
+
+    # ================================================================
+    # SO SÁNH CẢ 2 THUẬT TOÁN
+    # ================================================================
+
+    def compare_algorithms(self, board):
+        """
+        Chạy cả 2 thuật toán (Minimax và Alpha-Beta) trên cùng bàn cờ
+        với cùng độ sâu và đánh giá heuristic. Trả về kết quả so sánh.
+
+        Returns:
+            dict: {
+                'minimax': {
+                    'best_move': tuple,
+                    'score': int,
+                    'nodes_visited': int,
+                    'execution_time': float
+                },
+                'alphabeta': {
+                    'best_move': tuple,
+                    'score': int,
+                    'nodes_visited': int,
+                    'execution_time': float
+                },
+                'analysis': {
+                    'nodes_reduction': float (% máy giảm được),
+                    'speedup': float (lần nhanh hơn),
+                    'moves_agree': bool (cả 2 chọn cùng nước đi)
+                }
+            }
+        """
+        print("\n" + "="*70)
+        print("SO SÁNH THUẬT TOÁN MINIMAX vs ALPHA-BETA PRUNING")
+        print("="*70)
+        print(f"Độ sâu: {self.depth} | Bàn cờ trạng thái: {board.size}x{board.size}\n")
+
+        # Chạy Minimax
+        print("─ MINIMAX (không cắt nhánh):")
+        mm_move, mm_score, mm_nodes, mm_time = self.get_best_move_minimax(board)
+
+        # Chạy Alpha-Beta
+        print("\n─ ALPHA-BETA PRUNING:")
+        ab_move, ab_score, ab_nodes, ab_time = self.get_best_move_alpha_beta(board)
+
+        # Tính toán phân tích
+        nodes_reduction = ((mm_nodes - ab_nodes) / mm_nodes * 100) if mm_nodes > 0 else 0
+        speedup = (mm_time / ab_time) if ab_time > 0 else 0
+        moves_agree = (mm_move == ab_move)
+
+        # In báo cáo so sánh
+        print("\n" + "─"*70)
+        print("PHÂN TÍCH SO SÁNH")
+        print("─"*70)
+        print(f"Minimax    → Nodes: {mm_nodes:>8} | Time: {mm_time:>8.4f}s | Move: {mm_move}")
+        print(f"Alpha-Beta → Nodes: {ab_nodes:>8} | Time: {ab_time:>8.4f}s | Move: {ab_move}")
+        print(f"\n✓ Nodes reduction: {nodes_reduction:>6.2f}% (Alpha-Beta xét ít hơn)")
+        print(f"✓ Speedup factor: {speedup:>6.2f}x (Alpha-Beta nhanh hơn)")
+        print(f"✓ Moves agree: {'YES' if moves_agree else 'NO'} "
+              f"(cả 2 đều chọn nước {'giống nhau' if moves_agree else 'khác nhau'})")
+        print("="*70 + "\n")
+
+        return {
+            'minimax': {
+                'best_move': mm_move,
+                'score': mm_score,
+                'nodes_visited': mm_nodes,
+                'execution_time': mm_time,
+            },
+            'alphabeta': {
+                'best_move': ab_move,
+                'score': ab_score,
+                'nodes_visited': ab_nodes,
+                'execution_time': ab_time,
+            },
+            'analysis': {
+                'nodes_reduction_percent': round(nodes_reduction, 2),
+                'speedup_factor': round(speedup, 2),
+                'moves_agree': moves_agree,
+            }
+        }
 
 
 # ============================================================
@@ -652,37 +749,29 @@ class AIPlayer:
             max_candidates=self.max_candidates,
             search_radius=self.search_radius,
             use_transposition=self.use_transposition,
+            mode="minimax" if self.algorithm == "minimax" else "alphabeta",
         )
 
-        # Gọi đúng thuật toán theo self.algorithm
-        if self.algorithm == 'minimax':
-            result = ai.get_best_move_minimax(board)
-        else:
-            result = ai.get_best_move_alpha_beta(board)
-
-        # Trích xuất kết quả
-        move = result['best_move']
-        nodes = result['nodes_visited']
-        exec_time = result['execution_time']
-        score = result['score']
+        # Gọi thuật toán được chọn thông qua mode
+        best_move, score, nodes, exec_time = ai.get_best_move(board)
 
         # In báo cáo tóm tắt
         report = (
             f"[AI-{self.difficulty}] "
             f"Algo={self.algorithm_display}  "
             f"Depth={self.depth}  "
-            f"Move={move}  Score={score:>10}  "
+            f"Move={best_move}  Score={score:>10}  "
             f"Nodes={nodes:>6}  Time={exec_time:.3f}s"
         )
-        if self.use_transposition:
-            report += (
-                f"  TT_hits={result.get('tt_hits', 0)}  "
-                f"TT_size={result.get('tt_size', 0)}"
-            )
         print(report)
 
-        # Lưu kết quả để GUI có thể truy xuất
-        self.last_result = result
+        # Lưu kết quả để GUI có thể truy xuất (dict format)
+        self.last_result = {
+            'best_move': best_move,
+            'score': score,
+            'nodes_visited': nodes,
+            'execution_time': exec_time,
+        }
 
         # Easy mode: chọn random trong top N (làm AI yếu hơn)
         if self.randomize_top_n > 1 and self.algorithm == 'minimax':
@@ -692,7 +781,7 @@ class AIPlayer:
                 print(f"[AI-EASY] Random chọn từ top {len(top_moves)}: {chosen}")
                 return chosen
 
-        return result['best_move']
+        return best_move
 
     def _get_top_moves(self, ai, board, player):
         """Lấy top N nước đi tốt nhất cho Easy mode."""

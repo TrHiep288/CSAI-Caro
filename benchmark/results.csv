@@ -1,0 +1,31 @@
+state,algorithm,depth,best_move,score,nodes_visited,execution_time
+Đầu ván (4 nước),minimax,1,"(9, 12)",122099.75,15,0.0187
+Đầu ván (4 nước),alphabeta,1,"(9, 12)",122099.75,15,0.0176
+Đầu ván (4 nước),minimax,2,"(9, 12)",16428.25,197,0.231
+Đầu ván (4 nước),alphabeta,2,"(9, 12)",16428.25,31,0.0315
+Đầu ván (4 nước),minimax,3,"(9, 12)",1000000,2687,3.3048
+Đầu ván (4 nước),alphabeta,3,"(9, 12)",1000000,211,0.2424
+Giữa ván (14 nước),minimax,1,"(11, 8)",1000000,2,0.0003
+Giữa ván (14 nước),alphabeta,1,"(11, 8)",1000000,2,0.0003
+Giữa ván (14 nước),minimax,2,"(11, 8)",1000001,2,0.0003
+Giữa ván (14 nước),alphabeta,2,"(11, 8)",1000001,2,0.0003
+Giữa ván (14 nước),minimax,3,"(11, 8)",1000002,2,0.0003
+Giữa ván (14 nước),alphabeta,3,"(11, 8)",1000002,2,0.0003
+Máy có 3 quân (có thể thắng),minimax,1,"(10, 8)",1000000,2,0.0001
+Máy có 3 quân (có thể thắng),alphabeta,1,"(10, 8)",1000000,2,0.0003
+Máy có 3 quân (có thể thắng),minimax,2,"(10, 8)",1000001,2,0.0001
+Máy có 3 quân (có thể thắng),alphabeta,2,"(10, 8)",1000001,2,0.0001
+Máy có 3 quân (có thể thắng),minimax,3,"(10, 8)",1000002,2,0.0001
+Máy có 3 quân (có thể thắng),alphabeta,3,"(10, 8)",1000002,2,0.0001
+Người có 3 quân (cần chặn),minimax,1,"(12, 10)",-27998.499999999996,3,0.0032
+Người có 3 quân (cần chặn),alphabeta,1,"(12, 10)",-27998.499999999996,3,0.0036
+Người có 3 quân (cần chặn),minimax,2,"(12, 10)",-1000000,5,0.0011
+Người có 3 quân (cần chặn),alphabeta,2,"(12, 10)",-1000000,5,0.001
+Người có 3 quân (cần chặn),minimax,3,"(12, 10)",-1000001,5,0.001
+Người có 3 quân (cần chặn),alphabeta,3,"(12, 10)",-1000001,5,0.001
+Hai bên tấn công (16 nước),minimax,1,,1000001,1,0.0
+Hai bên tấn công (16 nước),alphabeta,1,,1000001,1,0.0
+Hai bên tấn công (16 nước),minimax,2,,1000002,1,0.0
+Hai bên tấn công (16 nước),alphabeta,2,,1000002,1,0.0
+Hai bên tấn công (16 nước),minimax,3,,1000003,1,0.0
+Hai bên tấn công (16 nước),alphabeta,3,,1000003,1,0.0

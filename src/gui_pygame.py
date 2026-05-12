@@ -258,17 +258,18 @@ class MenuScreen(BaseScreen):
         self.card_pva = pygame.Rect(center_x - card_w//2, 390, card_w, 230)
         
         # Chip độ khó
-        self.chip_easy = pygame.Rect(center_x - card_w//2 + 90, 450, 60, 30)
-        self.chip_medium = pygame.Rect(center_x - card_w//2 + 160, 450, 60, 30)
-        self.chip_hard = pygame.Rect(center_x - card_w//2 + 230, 450, 60, 30)
+        start_x = center_x - card_w//2 + 130
+        self.chip_easy = pygame.Rect(start_x, 450, 60, 30)
+        self.chip_medium = pygame.Rect(start_x + 70, 450, 60, 30)
+        self.chip_hard = pygame.Rect(start_x + 140, 450, 60, 30)
 
         # Chip thuật toán
-        self.chip_minimax = pygame.Rect(center_x - card_w//2 + 90, 510, 90, 30)
-        self.chip_alphabeta = pygame.Rect(center_x - card_w//2 + 190, 510, 110, 30)
+        self.chip_minimax = pygame.Rect(start_x, 510, 90, 30)
+        self.chip_alphabeta = pygame.Rect(start_x + 100, 510, 110, 30)
         
         # Chip đi trước
-        self.chip_first_human = pygame.Rect(center_x - card_w//2 + 90, 570, 80, 30)
-        self.chip_first_ai = pygame.Rect(center_x - card_w//2 + 180, 570, 80, 30)
+        self.chip_first_human = pygame.Rect(start_x, 570, 80, 30)
+        self.chip_first_ai = pygame.Rect(start_x + 90, 570, 80, 30)
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEMOTION:
@@ -327,8 +328,8 @@ class MenuScreen(BaseScreen):
         else:
             pygame.draw.rect(surface, BG_CARD, pygame.Rect(WIDTH//2-40, hero_y, 80, 80), border_radius=20)
             Icons.gamepad(surface, PRIMARY, (WIDTH//2, hero_y+40), 40)
-        draw_text(surface, "Chao mung ban!", FONT_XL, TEXT_MAIN, WIDTH//2, 190, "center")
-        draw_text(surface, "Thu thach tri tue voi tro choi Co Caro dinh cao.", FONT_M, TEXT_MUTED, WIDTH//2, 220, "center")
+        draw_text(surface, "Chào mừng bạn!", FONT_XL, TEXT_MAIN, WIDTH//2, 190, "center")
+        draw_text(surface, "Thử thách trí tuệ với trò chơi Cờ Caro đỉnh cao.", FONT_M, TEXT_MUTED, WIDTH//2, 220, "center")
 
         # 3. Chế độ chơi
         draw_text(surface, "Chế độ chơi", FONT_L, TEXT_MAIN, WIDTH//2 - 200, 270)
@@ -349,8 +350,8 @@ class MenuScreen(BaseScreen):
         else:
             pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVP" else BG_CARD, (self.card_pvp.x + 30, 335), 18)
             Icons.people(surface, TEXT_MAIN, (self.card_pvp.x + 30, 335), 20)
-        draw_text(surface, "Nguoi vs Nguoi", FONT_L, TEXT_MAIN, self.card_pvp.x + 55, 320)
-        draw_text(surface, "Choi cung ban be tren cung 1 may", FONT_S, TEXT_MUTED if self.selected_mode != "PVP" else TEXT_MAIN, self.card_pvp.x + 55, 345)
+        draw_text(surface, "Người vs Người", FONT_L, TEXT_MAIN, self.card_pvp.x + 55, 320)
+        draw_text(surface, "Chơi cùng bạn bè trên cùng 1 máy", FONT_S, TEXT_MUTED if self.selected_mode != "PVP" else TEXT_MAIN, self.card_pvp.x + 55, 345)
 
         # Card 2: PVA
         bg_pva = ACCENT if self.selected_mode == "PVA" else BG_CARD
@@ -369,11 +370,11 @@ class MenuScreen(BaseScreen):
         else:
             pygame.draw.circle(surface, BG_SURFACE if self.selected_mode != "PVA" else BG_CARD, (self.card_pva.x + 30, 425), 18)
             Icons.robot(surface, TEXT_MAIN, (self.card_pva.x + 30, 425), 20)
-        draw_text(surface, "Nguoi vs AI", FONT_L, TEXT_MAIN, self.card_pva.x + 55, 410)
+        draw_text(surface, "Người vs AI", FONT_L, TEXT_MAIN, self.card_pva.x + 55, 410)
         
         if self.selected_mode == "PVA":
             # Chips độ khó
-            draw_text(surface, "ĐỘ KHÓ:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 465)
+            draw_text(surface, "ĐỘ KHÓ:", FONT_S, TEXT_MAIN, self.card_pva.x + 115, 465, "right")
             for chip, name, code in [(self.chip_easy, "Dễ", "EASY"), (self.chip_medium, "Vừa", "MEDIUM"), (self.chip_hard, "Khó", "HARD")]:
                 if self.selected_diff == code:
                     pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
@@ -383,7 +384,7 @@ class MenuScreen(BaseScreen):
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
             # Chips thuat toan
-            draw_text(surface, "THUẬT TOÁN:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 525)
+            draw_text(surface, "THUẬT TOÁN:", FONT_S, TEXT_MAIN, self.card_pva.x + 115, 525, "right")
             for chip, name, code in [(self.chip_minimax, "Minimax", "minimax"), (self.chip_alphabeta, "Alpha-Beta", "alpha_beta")]:
                 if self.selected_algo == code:
                     pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
@@ -393,8 +394,8 @@ class MenuScreen(BaseScreen):
                     draw_text(surface, name, FONT_M, TEXT_MAIN, chip.centerx, chip.centery, "center")
 
             # Chips di truoc
-            draw_text(surface, "ĐI TRƯỚC:", FONT_S, TEXT_MAIN, self.card_pva.x + 20, 585)
-            for chip, name, code in [(self.chip_first_human, "Nguoi", "HUMAN"), (self.chip_first_ai, "AI", "AI")]:
+            draw_text(surface, "ĐI TRƯỚC:", FONT_S, TEXT_MAIN, self.card_pva.x + 115, 585, "right")
+            for chip, name, code in [(self.chip_first_human, "Người", "HUMAN"), (self.chip_first_ai, "AI", "AI")]:
                 if self.selected_first == code:
                     pygame.draw.rect(surface, PRIMARY, chip, border_radius=10)
                     draw_text(surface, name, FONT_M, BG_CARD, chip.centerx, chip.centery, "center")
@@ -556,13 +557,34 @@ class GameScreen(BaseScreen):
     def update(self):
         if self.is_paused or self.is_game_over:
             return
+            
+        # NẾU ĐẾN LƯỢT AI VÀ CHƯA BẮT ĐẦU TÍNH TOÁN
         if self.mode == "PVA" and self.turn == self.ai_player and not self.thinking:
             self.thinking = True
-            self.draw(SCREEN)
-            pygame.display.flip()
-            ai_move = self.ai.get_best_move(self.logic_board, self.ai_player)
+            self._ai_thread_done = False
+            self._ai_move_result = None
+            
+            import threading
+            def ai_worker():
+                # Tạo bản sao của bàn cờ để AI tính toán không làm nhấp nháy giao diện
+                board_copy = self.logic_board.copy()
+                self._ai_move_result = self.ai.get_best_move(board_copy, self.ai_player)
+                self._ai_thread_done = True
+                
+            # Chạy AI ở một luồng riêng (Thread) để không block giao diện Pygame
+            threading.Thread(target=ai_worker, daemon=True).start()
+
+        # NẾU AI ĐANG TÍNH TOÁN VÀ LUỒNG ĐÃ XONG
+        elif self.mode == "PVA" and self.turn == self.ai_player and self.thinking and getattr(self, '_ai_thread_done', False):
+            ai_move = self._ai_move_result
             if ai_move:
                 r, c = ai_move
+                # In output máy đi với thống kê
+                if self.ai.last_result:
+                    score = self.ai.last_result.get('score', '?')
+                    nodes = self.ai.last_result.get('nodes_visited', '?')
+                    exec_time = self.ai.last_result.get('execution_time', '?')
+                    print(f"Máy chọn: ({r}, {c}) | Score: {score} | Nodes: {nodes} | Time: {exec_time}s")
                 self.logic_board.make_move(r, c, self.ai_player)
                 self.last_move = (r, c)
                 self.moves_history.append((r, c))
@@ -571,6 +593,7 @@ class GameScreen(BaseScreen):
                 if not self.is_game_over:
                     self.turn = 3 - self.turn
             self.thinking = False
+            self._ai_thread_done = False
 
     def draw(self, surface):
         surface.fill(BG_MAIN)
@@ -598,14 +621,14 @@ class GameScreen(BaseScreen):
         else:
             draw_text(surface, "X", FONT_L, X_COLOR, p1_rect.x + 28, p1_rect.centery, "center")
 
-        name_1 = ("AI" if self.first_player == "AI" else "BAN") if self.mode == "PVA" else "NGUOI 1"
+        name_1 = ("AI" if self.first_player == "AI" else "BAN") if self.mode == "PVA" else "NGƯỜI 1"
         draw_text(surface, name_1, FONT_S, TEXT_MUTED, p1_rect.x + 54, p1_rect.y + 14)
         if is_p1_active:
             thinking_1 = self.mode == "PVA" and self.turn == 1 and self.thinking
-            status_1 = "Dang su nghi..." if thinking_1 else "Luot cua X"
+            status_1 = "Đang suy nghĩ..." if thinking_1 else "Lượt của X"
             draw_text(surface, status_1, FONT_M, PRIMARY if not thinking_1 else O_COLOR, p1_rect.x + 54, p1_rect.y + 38)
         else:
-            draw_text(surface, "Cho...", FONT_M, TEXT_MUTED, p1_rect.x + 54, p1_rect.y + 38)
+            draw_text(surface, "Chờ...", FONT_M, TEXT_MUTED, p1_rect.x + 54, p1_rect.y + 38)
 
         # Panel O (Player 2)
         p2_rect = pygame.Rect(sidebar_x + 175, 55, 165, 70)
@@ -622,14 +645,14 @@ class GameScreen(BaseScreen):
         else:
             draw_text(surface, "O", FONT_L, O_COLOR, p2_rect.x + 28, p2_rect.centery, "center")
 
-        name_2 = ("BAN" if self.first_player == "AI" else "AI") if self.mode == "PVA" else "NGUOI 2"
+        name_2 = ("BAN" if self.first_player == "AI" else "AI") if self.mode == "PVA" else "NGƯỜI 2"
         draw_text(surface, name_2, FONT_S, TEXT_MUTED, p2_rect.x + 54, p2_rect.y + 14)
         if is_p2_active:
             thinking_2 = self.mode == "PVA" and self.turn == 2 and self.thinking
-            status_2 = "Dang su nghi..." if thinking_2 else "Luot cua O"
+            status_2 = "Đang suy nghĩ..." if thinking_2 else "Lượt của O"
             draw_text(surface, status_2, FONT_M, PRIMARY if not thinking_2 else X_COLOR, p2_rect.x + 54, p2_rect.y + 38)
         else:
-            draw_text(surface, "Cho...", FONT_M, TEXT_MUTED, p2_rect.x + 54, p2_rect.y + 38)
+            draw_text(surface, "Chờ...", FONT_M, TEXT_MUTED, p2_rect.x + 54, p2_rect.y + 38)
 
 
         # 2. Board
@@ -702,7 +725,7 @@ class GameScreen(BaseScreen):
 
         # 4. Time Bar
         time_y = 300 if self.mode == "PVA" else 150
-        draw_text(surface, "Thoi gian", FONT_M, TEXT_MAIN, sidebar_x, time_y)
+        draw_text(surface, "Thời gian", FONT_M, TEXT_MAIN, sidebar_x, time_y)
 
         # Tinh thoi gian chuan (tru khoang da pause)
         if not self.is_game_over:
@@ -725,7 +748,7 @@ class GameScreen(BaseScreen):
         self.btn_restart.draw(surface)
 
         # Label tren btn_pause phu thuoc trang thai
-        self.btn_pause.text = "Tiep tuc" if self.is_paused else "Tam dung"
+        self.btn_pause.text = "Tiếp tục" if self.is_paused else "Tạm dừng"
         self.btn_pause.bg_color = ACCENT if self.is_paused else BG_CARD
         self.btn_pause.text_color = PRIMARY if self.is_paused else TEXT_MAIN
         self.btn_pause.draw(surface)
@@ -740,8 +763,8 @@ class GameScreen(BaseScreen):
             box = pygame.Rect(WIDTH//2 - 160, HEIGHT//2 - 70, 320, 140)
             draw_shadow(surface, box, 20, offset=(0, 8), color=(0, 0, 0, 60))
             pygame.draw.rect(surface, BG_CARD, box, border_radius=20)
-            draw_text(surface, "Tam dung", FONT_XL, TEXT_MAIN, WIDTH//2, HEIGHT//2 - 30, "center")
-            draw_text(surface, "Nhan 'Tiep tuc' de choi lai", FONT_M, TEXT_MUTED, WIDTH//2, HEIGHT//2 + 15, "center")
+            draw_text(surface, "Tạm dừng", FONT_XL, TEXT_MAIN, WIDTH//2, HEIGHT//2 - 30, "center")
+            draw_text(surface, "Nhấn 'Tiếp tục' để chơi lại", FONT_M, TEXT_MUTED, WIDTH//2, HEIGHT//2 + 15, "center")
 
 
 class ResultScreen(BaseScreen):
