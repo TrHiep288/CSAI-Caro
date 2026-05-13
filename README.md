@@ -35,7 +35,7 @@ Chạy lệnh sau để bắt đầu đo lường:
 python benchmark/run_benchmark.py
 ```
 - **Kết quả hiển thị:** Chi tiết số trạng thái (nodes) đã duyệt, tổng thời gian suy nghĩ và điểm số tại từng độ sâu (Depth 1, 2, 3) sẽ được in trực tiếp ra Terminal.
-- **Kết xuất dữ liệu:** Sau khi chạy xong, dữ liệu sẽ tự động được lưu dưới dạng bảng vào file `results.csv`.
+- **Kết xuất dữ liệu:** Sau khi chạy xong, dữ liệu sẽ tự động được lưu dưới dạng bảng vào file `benchmark/results.csv`.
 
 ### 5. Tài liệu Báo cáo
 Toàn bộ lý thuyết, cách thiết lập hàm lượng giá (Heuristic), và giải thích chi tiết bảng kết quả thực nghiệm đã được đóng gói cẩn thận trong file báo cáo:

@@ -11,6 +11,10 @@ Kết quả được lưu vào file CSV.
 import csv
 import sys
 import os
+import io
+
+if sys.platform.startswith('win'):
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 # Thêm thư mục gốc vào path để import
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -32,15 +36,12 @@ def create_test_boards():
     board1.make_move(11, 10, 2)
     state1 = ("Đầu ván (4 nước)", board1)
     
-    # ─ Trạng thái 2: Giữa ván (nhiều quân) 
+    # ─ Trạng thái 2: Giữa ván (nhiều quân, thế trận cân bằng) 
     board2 = Board(size=20)
-    # Hàng ngang có 2 X, 2 O xen kẽ
-    for i, (row, col, player) in enumerate([
-        (10, 8, 1), (10, 9, 2), (10, 10, 1), (10, 11, 2), (10, 12, 1),
-        (11, 9, 2), (11, 10, 1), (11, 11, 2),
-        (9, 10, 2), (9, 11, 1), (9, 12, 2),
-        (8, 10, 1), (8, 11, 2), (7, 11, 1),
-    ]):
+    for row, col, player in [
+        (10, 10, 1), (10, 11, 1), (11, 10, 1), (12, 12, 1), (9, 9, 1), (9, 12, 1), (13, 9, 1),
+        (10, 9, 2), (9, 10, 2), (11, 11, 2), (11, 12, 2), (13, 10, 2), (13, 11, 2), (10, 12, 2)
+    ]:
         board2.make_move(row, col, player)
     state2 = ("Giữa ván (14 nước)", board2)
     
@@ -55,14 +56,14 @@ def create_test_boards():
     board3.make_move(11, 10, 1)
     state3 = ("Máy có 3 quân (có thể thắng)", board3)
     
-    # ─ Trạng thái 4: Người sắp thắng, máy cần chặn 
+    # ─ Trạng thái 4: Người có 3 quân ngắt quãng, máy cần chặn vào giữa
     board4 = Board(size=20)
-    # X có 3 quân dọc: (9, 10), (10, 10), (11, 10)
-    # Máy phải chặn ở (8, 10) hoặc (12, 10)
+    # X có 3 quân dọc: (9, 10), (10, 10), (12, 10) (trống ô 11, 10)
+    # Máy phải chặn ở (11, 10) để X không tạo được 4 quân
     board4.make_move(9, 10, 1)
     board4.make_move(10, 10, 1)
-    board4.make_move(11, 10, 1)
-    board4.make_move(10, 9, 2)   # O đặt bên cạnh
+    board4.make_move(12, 10, 1)
+    board4.make_move(10, 9, 2)   
     board4.make_move(10, 11, 2)
     state4 = ("Người có 3 quân (cần chặn)", board4)
     
@@ -70,7 +71,7 @@ def create_test_boards():
     board5 = Board(size=20)
     moves = [
         (10, 10, 1), (10, 11, 2), (10, 9, 1), (9, 11, 2),
-        (11, 10, 1), (9, 10, 2), (12, 10, 1), (8, 11, 2),
+        (11, 10, 1), (9, 10, 2), (12, 10, 1), (8, 12, 2),
         (10, 8, 1), (11, 11, 2), (9, 9, 1), (11, 9, 2),
         (12, 11, 1), (8, 10, 2), (11, 12, 1), (10, 13, 2),
     ]
