@@ -53,7 +53,12 @@ class CaroAI:
         for r, c in candidates:
             atk = self.evaluator.quick_move_score(board, r, c, current_player)
             dfn = self.evaluator.quick_move_score(board, r, c, opponent)
-            scored.append((atk + dfn, (r, c)))
+            total_score = atk + dfn
+            # EARLY EXIT: Nếu thấy một nước đi mang lại điểm khổng lồ (bắt buộc thắng/chặn thua)
+            # Trả về luôn nước đi này, khỏi cần đánh giá các nước khác!
+            if total_score >= 100000: # Giả sử 100000 là điểm của thế cờ tạo 4 quân
+                return [(r, c)]
+            scored.append((total_score, (r, c)))
             
         scored.sort(key=lambda x: x[0], reverse=True)
         
@@ -157,10 +162,28 @@ class CaroAI:
             return min_eval, best_move
 
     def get_best_move(self, board):
-        """Hàm kích hoạt tìm kiếm và trả về kết quả"""
         start_time = time.time()
         self.nodes_visited = 0
         
+        # 1. Phản xạ: Kiểm tra xem có nước nào giúp AI thắng ngay lập tức không?
+        for r, c in self._get_neighbors(board, radius=1):
+            board.make_move(r, c, self.ai_player)
+            term = board.is_terminal()
+            if term and term[0] == 'win':
+                board.undo_move(r, c)
+                return (r, c), 1000000, 1, time.time() - start_time
+            board.undo_move(r, c)
+
+        # 2. Phản xạ: Kiểm tra xem đối thủ có sắp thắng không để chặn lại ngay
+        for r, c in self._get_neighbors(board, radius=1):
+            board.make_move(r, c, self.human_player)
+            term = board.is_terminal()
+            if term and term[0] == 'win':
+                board.undo_move(r, c)
+                return (r, c), -1000000, 1, time.time() - start_time
+            board.undo_move(r, c)
+
+        # 3. Nếu không có nguy hiểm cấp bách, mới bắt đầu suy nghĩ sâu
         if self.mode == "alphabeta":
             score, move = self.alphabeta(board, self.depth, -math.inf, math.inf, True)
         else:
@@ -168,7 +191,6 @@ class CaroAI:
             
         exec_time = time.time() - start_time
         return move, score, self.nodes_visited, exec_time
-
 # CẤU HÌNH VÀ WRAPPER CHO GIAO DIỆN (GUI)
 
 DIFFICULTY_CONFIG = {
