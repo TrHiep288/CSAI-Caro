@@ -1,6 +1,6 @@
 # Caro AI - Trí tuệ Nhân tạo trong Game Caro
 
-Đồ án môn học: Cơ sở Trí tuệ Nhân tạo (CSAI)
+Môn học: Cơ sở Trí tuệ Nhân tạo (CSAI)
 Thuật toán áp dụng: **Minimax** và **Alpha-Beta Pruning**.
 
 ---
